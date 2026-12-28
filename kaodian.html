@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>考点默写</title><style>body{font-family:system-ui;background:#eaf6ff;color:#123;padding:20px;max-width:800px;margin:auto}.card{background:#fff;border-radius:18px;padding:18px;margin:14px 0}textarea{width:100%;height:90px}button{background:#38bdf8;color:#fff;border:0;border-radius:12px;padding:10px 18px;margin:6px}.ans{display:none;background:#f0f9ff;padding:12px;border-radius:12px;white-space:pre-wrap}</style></head><body><a href="index.html">← 首页</a><h1>✍️ 考点默写</h1><div id="app"></div>
+<script>
+const cards=[
+['组织设计原则（2011真题/讲义五条）','专业化分工、统一指挥、控制幅度、权责对等、柔性经济'],
+['部门化原则三条','因事设职与因人设职相结合；分工与协作相结合；精简高效'],
+['部门化形式','过程：职能、流程；结果：产品/服务、地域、顾客；特殊：矩阵、动态网络。流程按工序切，产品按产品线切'],
+['机械式 vs 有机式','机械式：高复杂/正规/集权，稳定环境；有机式：低正规/分权/灵活，动态环境'],
+['正式组织与非正式组织','正式：目标明确、制度规范；非正式：情感纽带、自发形成。整合：利用积极面、引导消极面'],
+['社会主义矛盾思想','基本矛盾、主要矛盾、两类不同性质矛盾、处理方针、意义'],
+['论十大关系','调动一切积极因素为社会主义事业服务：提出、内容、措施'],
+['初步探索意义与经验','意义3条、经验教训6条']];
+let s=JSON.parse(localStorage.getItem('kaodian')||'{}');
+app.innerHTML=cards.map((c,i)=>`<div class="card"><h3>${c[0]}</h3><textarea placeholder="先默写...">${s[i]||''}</textarea><br><button onclick="let v=this.parentNode.querySelector('textarea').value;s[${i}]=v;localStorage.setItem('kaodian',JSON.stringify(s));this.parentNode.querySelector('.ans').style.display='block'">保存并看参考</button><div class="ans">${c[1]}</div></div>`).join('');
+</script></body></html>

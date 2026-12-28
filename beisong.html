@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>背诵打卡网页</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e8eef7; --surface:#ffffff; --text:#17233b; --dim:#5b6b85;
+    --border:#d3ddef; --accent:#1e40af; --on-accent:#ffffff;
+    --bell:#f59e0b; --danger:#dc2626; --good:#15803d;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d1526; --surface:#16213a; --text:#eef2fb; --dim:#9db0cc;
+      --border:#2a3a5c; --accent:#3b82f6; --bell:#fbbf24; --danger:#f87171; --good:#4ade80; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  main{max-width:42rem;margin:0 auto;padding:0 1rem 2.5rem}
+  button,[role="button"],select,input,textarea{font:inherit;color:inherit}
+  button,select,input:not([type="file"]){min-height:2.75rem}
+  button{cursor:pointer;border:none;background:none}
+  button:disabled{opacity:.4;cursor:default}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;padding:1.25rem 0 1rem}
+  header p{margin:0;color:var(--dim);font-size:.9rem}
+  h1{margin:.15rem 0 0;font-size:1.55rem;line-height:1.25}
+  h2{margin:0;font-size:1.05rem}
+  .streak{text-align:center;flex-shrink:0}
+  .streak b{display:block;font-size:2rem;color:var(--bell);font-variant-numeric:tabular-nums;line-height:1}
+  .streak span{font-size:.75rem;color:var(--dim)}
+  .notice{background:var(--surface);border-radius:.8rem;padding:.8rem 1rem;font-size:.92rem;margin:0 0 .8rem}
+  .states{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+  .states button{border:1px solid var(--border);background:var(--surface);border-radius:1rem;
+    padding:.75rem .2rem;font-weight:700;font-size:1rem}
+  .states button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .card{background:var(--surface);border-radius:1rem;padding:1rem;margin-top:1rem}
+  .plan{font-size:.92rem;line-height:1.6}
+  .plan .sub{display:block;margin-top:.25rem;color:var(--dim)}
+  .pomo{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .pomo .time{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+  .pomo .hint{font-size:.78rem;color:var(--dim)}
+  .row{display:flex;gap:.5rem;flex-wrap:wrap}
+  .btn{border-radius:.8rem;padding:.6rem 1rem;font-weight:700;background:var(--accent);color:var(--on-accent);white-space:nowrap}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn.bell{background:var(--bell);color:#17233b}
+  .focus{border-radius:1.4rem;padding:1.25rem 1rem}
+  .focus .top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.88rem}
+  .chip{border-radius:999px;padding:.25rem .8rem;font-weight:700;color:#fff}
+  .dim{color:var(--dim)} .small{font-size:.85rem} .tiny{font-size:.78rem;color:var(--dim)}
+  .focus h2{margin-top:.8rem;font-size:1.3rem;line-height:1.4}
+  label{display:block;margin-top:.9rem;font-size:.9rem;font-weight:700}
+  textarea,input[type="text"],select{width:100%;margin-top:.3rem;border:1px solid var(--border);
+    background:var(--bg);border-radius:.8rem;padding:.8rem;font-size:1rem}
+  textarea{resize:vertical;line-height:1.6}
+  .answer,.ai{background:var(--bg);border-radius:.8rem;padding:.8rem;margin-top:.8rem;
+    font-size:.92rem;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:1rem}
+  .grades button{border-radius:.8rem;padding:.85rem 0;font-weight:800;color:#fff;font-size:1rem}
+  .checkin{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+  .checkin p{margin:.15rem 0 0}
+  .dots{display:flex;justify-content:space-between;margin-top:1rem}
+  .dots div{display:flex;flex-direction:column;align-items:center;gap:.25rem}
+  .dots i{display:block;width:.75rem;height:.75rem;border-radius:50%;background:var(--border)}
+  .dots i.on{background:var(--bell)}
+  .dots span{font-size:.65rem;color:var(--dim);font-variant-numeric:tabular-nums}
+  ul.plain{list-style:none;margin:.6rem 0 0;padding:0}
+  ul.plain li{padding:.55rem 0;border-top:1px solid var(--border);font-size:.92rem;line-height:1.55}
+  ul.plain li:first-child{border-top:none;padding-top:0}
+  .cardline{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem}
+  .mini{border:1px solid var(--border);border-radius:.55rem;padding:.3rem .7rem;
+    font-size:.85rem;font-weight:700;min-height:2.25rem;background:transparent}
+  .addbtn{width:100%;margin-top:1rem;border:2px dashed var(--border);background:var(--surface);
+    border-radius:1rem;padding:1rem;font-weight:800;font-size:1rem}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.5rem;margin-top:.7rem}
+  .rules div{background:var(--bg);border-radius:.8rem;padding:.65rem .7rem;font-size:.85rem;line-height:1.5}
+  .rules b{display:block}
+  .danger{color:var(--danger)}
+  @media (max-width:380px){ .states button{font-size:.92rem} h1{font-size:1.35rem} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p id="dateline"></p>
+      <h1>今天背什么，先看状态</h1>
+    </div>
+    <div class="streak" id="streak" aria-label="连续打卡天数"><b>0</b><span>连续打卡天</span></div>
+  </header>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section class="states" id="states" aria-label="今日状态"></section>
+  <p class="card plan" id="plan"></p>
+
+  <section class="card pomo" aria-label="番茄钟">
+    <div>
+      <div class="time" id="pomo-time">25:00</div>
+      <div class="hint" id="pomo-hint">专注 25 分钟</div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="pomo-toggle">开始</button>
+      <button type="button" class="btn ghost" id="pomo-switch">休息5</button>
+    </div>
+  </section>
+
+  <div id="focus"></div>
+
+  <section class="card" aria-label="今日打卡">
+    <div class="checkin">
+      <div>
+        <h2 id="checkin-title">做完保底就打卡</h2>
+        <p class="small dim">头痛日完成保底也算数，不断签、不补课。</p>
+      </div>
+      <button type="button" class="btn bell" id="checkin-btn">打卡</button>
+    </div>
+    <div class="dots" id="dots" aria-label="最近14天打卡"></div>
+  </section>
+
+  <section class="card" id="weak-card" aria-label="薄弱点" hidden>
+    <h2 class="danger" id="weak-title">薄弱点</h2>
+    <ul class="plain" id="weak-list"></ul>
+  </section>
+
+  <div id="add-area"></div>
+
+  <section class="card" aria-label="全部卡片">
+    <h2 id="all-title">全部卡片</h2>
+    <ul class="plain" id="card-list"></ul>
+  </section>
+
+  <section class="card" aria-label="Gemini 联合规则">
+    <h2>联合 Gemini 的五条机制</h2>
+    <div class="rules">
+      <div><b>番茄强边界</b>25+5，到点断电休息</div>
+      <div><b>极简三件套</b>政治1道＋管理考点＋到期复习，1小时收工</div>
+      <div><b>艾宾浩斯滚动</b>1/2/4/7/15 天抽查，碎片扫一眼</div>
+      <div><b>疼痛熔断</b>头痛保底模式，不断签</div>
+      <div><b>多感官</b>站立走动＋朗读＋速写</div>
+    </div>
+    <p class="small dim" style="margin:.8rem 0 0">判分分工：默写后点「复制给 Gemini 判分」，把判分词粘到 Gemini 拿草稿，你终审，再点全对/漏点/没答上。Gemini 只做草稿，不替你决定。</p>
+  </section>
+
+  <section class="card" aria-label="记录备份">
+    <h2>记录备份</h2>
+    <p class="small dim" style="margin:.4rem 0 .8rem">这页不存账号数据：打卡和排期记在你导出的文件里，下次打开导入即可恢复。建议每次打卡后导出一次。</p>
+    <div class="row">
+      <button type="button" class="btn" id="export-btn">导出记录</button>
+      <button type="button" class="btn ghost" id="import-btn">导入记录</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden />
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var INTERVALS=[1,2,4,7,15];
+  var SUBJECTS=["政治","管理学","旅游学","英语"];
+  var SUBJECT_COLOR={"政治":"#dc2626","管理学":"#1e40af","旅游学":"#0f766e","英语":"#b45309"};
+  var STATE_META={
+    good:{label:"状态好",plan:"6–8 块：到期卡全清，再加新卡。25 分钟一块，块间休息 5 分钟。",quota:99},
+    ok:{label:"一般",plan:"4–5 块核心：政治 1 道 + 管理当天考点 + 到期复习，1 小时收工。",quota:5},
+    low:{label:"低状态",plan:"保底 3 块：单词 + 政治 1 道 + 管理选择。做完就停，不加量。",quota:3},
+    headache:{label:"头痛",plan:"熔断保底：20 个单词 + 扫一眼复习卡，不断签、不补课。戴帽保暖，先休息。",quota:1}
+  };
+  var STARTER=[
+    ["政治","社会主义矛盾思想（简答默写）"],
+    ["管理学","考点21 · 简述组织设计的原则"],
+    ["管理学","考点21 · 简述组织结构的内涵和特性"],
+    ["管理学","考点21 · 简述组织设计的目的和任务"],
+    ["管理学","考点22 · 简述影响组织设计的因素有哪些"],
+    ["管理学","考点22 · 简述提高组织对环境的应变性的方法"],
+    ["管理学","考点22 · 简述钱德勒认为战略发展的阶段"],
+    ["管理学","考点22 · 简述梅尔斯和斯诺总结的战略类型"],
+    ["管理学","考点22 · 简述伍德沃德根据技术复杂程度把技术分的类型"],
+    ["管理学","考点22 · 简述佩罗根据工作的多变性与可分析性把技术分的类型"]
+  ];
+
+  function fmt(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  function todayLocal(){return fmt(new Date());}
+  function shift(date,days){var d=new Date(date+"T00:00:00");d.setDate(d.getDate()+days);return fmt(d);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function $(id){return document.getElementById(id);}
+
+  var today=todayLocal();
+  var nextId=1;
+  function newCard(subject,title,answer){
+    return {id:nextId++,subject:subject,title:title,answer:answer||"",stage:0,
+      nextDue:today,consecutiveCorrect:0,graduated:false,weakNote:"",reviewCount:0};
+  }
+  var state={
+    dayState:"ok",
+    cards:STARTER.map(function(s){return newCard(s[0],s[1],"");}),
+    checkins:{},        // date -> {state, done}
+    reviewedToday:0
+  };
+  var ui={showAnswer:false,ai:null,editing:null,addOpen:false};
+
+  function notice(msg){var n=$("notice");n.textContent=msg;n.hidden=!msg;}
+  function dueCards(){
+    return state.cards.filter(function(c){return !c.graduated && c.nextDue<=today;})
+      .sort(function(a,b){return a.nextDue<b.nextDue?-1:a.nextDue>b.nextDue?1:a.id-b.id;});
+  }
+  function streak(){
+    var n=0,cursor=state.checkins[today]&&state.checkins[today].done?today:shift(today,-1);
+    while(state.checkins[cursor]&&state.checkins[cursor].done){n++;cursor=shift(cursor,-1);}
+    return n;
+  }
+
+  /* ---------- 本地得分点判分草稿 ---------- */
+  function localGrade(card,written){
+    var points=card.answer.split(/\n|；|;/).map(function(s){return s.trim();})
+      .filter(function(s){return s.length>=2;});
+    if(!points.length) return null;
+    var text=written.replace(/\s+/g,"");
+    var hit=[],missed=[];
+    points.forEach(function(p){
+      var segs=p.split(/[：:、，,（）()]/).map(function(s){return s.trim();})
+        .filter(function(s){return s.length>=2;});
+      if(!segs.length) segs=[p];
+      var got=segs.filter(function(s){return text.indexOf(s.replace(/\s+/g,""))>=0;}).length;
+      (got/segs.length>=0.5?hit:missed).push(p);
+    });
+    var verdict=missed.length===0?"full":(hit.length===0?"wrong":"partial");
+    return {verdict:verdict,hit:hit,missed:missed};
+  }
+  function geminiPrompt(card,written){
+    return "你是广东专插本背诵判分助手，按得分点判分，不迎合、不放水。\n"+
+      "题目："+card.title+"\n"+
+      "参考得分点："+(card.answer.trim()||"（我未填参考答案：请按该题教材标准要点判断，并在最后提醒我补参考答案）")+"\n"+
+      "我的默写："+written+"\n"+
+      "判分标准：要点齐全=全对；漏1-2个要点或表述含糊=漏点；大面积缺失或答非所问=没答上。\n"+
+      "请输出：结论（全对/漏点/没答上）、答到的要点、漏掉的要点、一两句怎么补。";
+  }
+  function copyText(text,done){
+    function fallback(){
+      var ta=document.createElement("textarea");ta.value=text;
+      ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+      ta.select();
+      try{document.execCommand("copy");done(true);}catch(e){done(false);}
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true);},fallback);
+    }else fallback();
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(){
+    var exam=new Date("2027-03-27T00:00:00"),now=new Date(today+"T00:00:00");
+    var days=Math.round((exam-now)/86400000);
+    $("dateline").textContent=today+" · 距统考 2027-03-27 还有 "+days+" 天";
+    $("streak").querySelector("b").textContent=streak();
+
+    $("states").innerHTML=Object.keys(STATE_META).map(function(s){
+      return '<button type="button" data-state="'+s+'" aria-pressed="'+(state.dayState===s)+'">'+
+        STATE_META[s].label+"</button>";
+    }).join("");
+    Array.prototype.forEach.call($("states").querySelectorAll("button"),function(b){
+      b.addEventListener("click",function(){
+        state.dayState=b.getAttribute("data-state");
+        if(!state.checkins[today]) state.checkins[today]={state:state.dayState,done:false};
+        else state.checkins[today].state=state.dayState;
+        render();
+      });
+    });
+
+    var due=dueCards(),meta=STATE_META[state.dayState];
+    $("plan").innerHTML=esc(meta.plan)+'<span class="sub">今日到期 '+due.length+
+      " 张 · 已默写 "+state.reviewedToday+" 张"+
+      (meta.quota<99?" · "+meta.label+"目标 "+Math.min(meta.quota,due.length)+" 张":"")+"</span>";
+
+    renderFocus(due);
+    renderCheckin();
+    renderWeak();
+    renderAdd();
+    renderList();
+  }
+
+  function renderFocus(due){
+    var box=$("focus");
+    if(!state.cards.length){
+      box.innerHTML='<section class="card" style="text-align:center"><h2>还没有背诵卡</h2>'+
+        '<p class="small dim">在下方加一张今天新背的。</p></section>';
+      return;
+    }
+    if(!due.length){
+      var upcoming=state.cards.filter(function(c){return !c.graduated;})
+        .sort(function(a,b){return a.nextDue<b.nextDue?-1:1;})[0];
+      box.innerHTML='<section class="card" style="text-align:center"><h2>今天到期的都清完了 ✓</h2>'+
+        '<p class="small dim">下一张到期：'+(upcoming?esc(upcoming.nextDue):"全部毕业")+"</p></section>";
+      return;
+    }
+    var card=due[0];
+    box.innerHTML=
+      '<section class="card focus" aria-label="当前默写卡">'+
+      '<div class="top"><span class="chip" style="background:'+SUBJECT_COLOR[card.subject]+'">'+esc(card.subject)+"</span>"+
+      '<span class="dim">还剩 '+due.length+" 张 · 已抽 "+card.reviewCount+" 次</span></div>"+
+      "<h2>"+esc(card.title)+"</h2>"+
+      '<p class="small dim" style="margin:.3rem 0 0">先默写（站着朗读+速写也行），写完再看参考、判分。</p>'+
+      '<label for="written">默写区</label>'+
+      '<textarea id="written" rows="6" placeholder="凭记忆写要点，写不出就留空——留空也是信息。"></textarea>'+
+      '<div class="row" style="margin-top:.8rem">'+
+      '<button type="button" class="btn ghost" id="toggle-answer">'+(ui.showAnswer?"收起参考":"看参考得分点")+"</button>"+
+      '<button type="button" class="btn" id="local-grade">得分点自查</button>'+
+      '<button type="button" class="btn bell" id="gemini-copy">复制给 Gemini 判分</button></div>'+
+      (ui.showAnswer?'<div class="answer">'+esc(card.answer.trim()||
+        "还没填参考答案——在下方卡片列表里点「编辑」按书补上得分点，下次判分才准。")+"</div>":"")+
+      '<div id="ai-out"></div>'+
+      '<label for="weak">漏掉的要点（记进薄弱点）</label>'+
+      '<input type="text" id="weak" placeholder="如：柔性原则、分析者型" />'+
+      '<div class="grades">'+
+      '<button type="button" data-grade="wrong" style="background:var(--danger)">没答上</button>'+
+      '<button type="button" data-grade="partial" style="background:var(--bell);color:#17233b">漏点</button>'+
+      '<button type="button" data-grade="full" style="background:var(--good)">全对</button></div>'+
+      '<p class="tiny" style="margin:.6rem 0 0">全对按 1→2→4→7→15 天拉长间隔，连续两次全对且到 15 天档毕业；漏点/没答上明天再抽。</p>'+
+      "</section>";
+
+    var writtenEl=$("written"),weakEl=$("weak");
+    if(ui.ai&&ui.ai.cardId===card.id){
+      writtenEl.value=ui.ai.written||"";
+      weakEl.value=ui.ai.missed.join("、");
+      showAi(ui.ai);
+    }
+    $("toggle-answer").addEventListener("click",function(){
+      ui.showAnswer=!ui.showAnswer;
+      var w=writtenEl.value,wk=weakEl.value;
+      render();
+      var w2=$("written"),wk2=$("weak");
+      if(w2)w2.value=w; if(wk2)wk2.value=wk;
+    });
+    $("local-grade").addEventListener("click",function(){
+      var written=writtenEl.value.trim();
+      if(!written){notice("先默写再自查，留空就直接点「没答上」。");return;}
+      var r=localGrade(card,written);
+      if(!r){
+        notice("这张卡还没填参考得分点，自查不了——点「复制给 Gemini 判分」，或先在下方编辑补答案。");
+        return;
+      }
+      ui.ai={cardId:card.id,written:written,verdict:r.verdict,hit:r.hit,missed:r.missed};
+      weakEl.value=r.missed.join("、");
+      showAi(ui.ai);
+    });
+    $("gemini-copy").addEventListener("click",function(){
+      var written=writtenEl.value.trim();
+      if(!written){notice("先默写再复制判分词，留空就直接点「没答上」。");return;}
+      copyText(geminiPrompt(card,written),function(ok){
+        notice(ok?"判分词已复制，粘到 Gemini 拿草稿，你终审后再点全对/漏点/没答上。"
+                 :"复制失败，长按默写区手动复制，再连同题目发给 Gemini。");
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-grade]"),function(b){
+      b.addEventListener("click",function(){grade(card,b.getAttribute("data-grade"),weakEl.value.trim());});
+    });
+  }
+  function showAi(ai){
+    var out=$("ai-out"); if(!out)return;
+    var label=ai.verdict==="full"?"全对":ai.verdict==="partial"?"漏点":"没答上";
+    out.innerHTML='<div class="ai" role="status"><b>自查草稿：'+label+"（你终审）</b>"+
+      (ai.hit.length?"<br>答到："+esc(ai.hit.join("、")):"")+
+      (ai.missed.length?'<br><span class="danger">漏了：'+esc(ai.missed.join("、"))+"</span>":"")+
+      '<br><span class="dim">关键词对上的才算答到，表述不同可能误判——拿不准就复制给 Gemini 复核。</span></div>';
+  }
+  function grade(card,g,weakNote){
+    var msg;
+    if(g==="full"){
+      card.consecutiveCorrect+=1;
+      if(card.consecutiveCorrect>=2&&card.stage>=INTERVALS.length-1){
+        card.graduated=true;card.nextDue=shift(today,30);
+        msg="「"+card.title+"」毕业了，30 天后再抽查。";
+      }else{
+        card.stage=Math.min(card.stage+1,INTERVALS.length-1);
+        card.nextDue=shift(today,INTERVALS[card.stage]);
+        msg="全对，下次 "+card.nextDue+" 抽查。";
+      }
+    }else if(g==="partial"){
+      card.consecutiveCorrect=0;card.nextDue=shift(today,1);
+      if(weakNote)card.weakNote=weakNote;
+      msg="记下了，明天再抽这一张。";
+    }else{
+      card.consecutiveCorrect=0;card.stage=0;card.nextDue=shift(today,1);
+      if(weakNote)card.weakNote=weakNote;
+      msg="记下了，明天再抽这一张。";
+    }
+    card.reviewCount+=1;
+    state.reviewedToday+=1;
+    ui.ai=null;ui.showAnswer=false;
+    notice(msg);
+    render();
+  }
+
+  function renderCheckin(){
+    var done=!!(state.checkins[today]&&state.checkins[today].done);
+    $("checkin-title").textContent=done?"今天已打卡 ✓":"做完保底就打卡";
+    var btn=$("checkin-btn");
+    btn.textContent=done?"撤销":"打卡";
+    btn.className=done?"btn ghost":"btn bell";
+    var html="";
+    for(var i=13;i>=0;i--){
+      var d=shift(today,-i),c=state.checkins[d];
+      html+='<div title="'+d+'"><i class="'+(c&&c.done?"on":"")+'"></i><span>'+d.slice(8)+"</span></div>";
+    }
+    $("dots").innerHTML=html;
+  }
+  $("checkin-btn").addEventListener("click",function(){
+    if(!state.checkins[today])state.checkins[today]={state:state.dayState,done:false};
+    state.checkins[today].done=!state.checkins[today].done;
+    notice(state.checkins[today].done?"打卡完成。记得导出记录，下次打开导入恢复。":"已撤销今日打卡。");
+    render();
+  });
+
+  function renderWeak(){
+    var weak=state.cards.filter(function(c){return c.weakNote.trim()&&!c.graduated;});
+    $("weak-card").hidden=!weak.length;
+    $("weak-title").textContent="薄弱点（"+weak.length+"）";
+    $("weak-list").innerHTML=weak.map(function(c){
+      return "<li><b>"+esc(c.title)+'</b><span class="dim"> — 漏：'+esc(c.weakNote)+" · "+esc(c.nextDue)+" 再抽</span></li>";
+    }).join("");
+  }
+
+  function renderAdd(){
+    var box=$("add-area");
+    if(!ui.addOpen){
+      box.innerHTML='<button type="button" class="addbtn" id="add-open">＋ 加一张背诵卡（今天新背的）</button>';
+      $("add-open").addEventListener("click",function(){ui.addOpen=true;renderAdd();
+        var t=$("new-title");if(t)t.focus();});
+      return;
+    }
+    box.innerHTML='<form class="card" id="add-form"><h2>新卡</h2>'+
+      '<label for="new-subject">科目</label><select id="new-subject">'+
+      SUBJECTS.map(function(s){return '<option value="'+s+'">'+s+"</option>";}).join("")+"</select>"+
+      '<label for="new-title">题目</label>'+
+      '<input type="text" id="new-title" placeholder="如：简述新发展理念的内涵" />'+
+      '<p class="small danger" id="add-err" hidden>先写题目</p>'+
+      '<label for="new-answer">参考得分点（可后补）</label>'+
+      '<textarea id="new-answer" rows="4" placeholder="一条一行，判分按这个对。"></textarea>'+
+      '<div class="row" style="margin-top:.8rem">'+
+      '<button type="submit" class="btn" style="flex:1">加入今日队列</button>'+
+      '<button type="button" class="btn ghost" id="add-cancel">取消</button></div></form>';
+    $("add-cancel").addEventListener("click",function(){ui.addOpen=false;renderAdd();});
+    $("add-form").addEventListener("submit",function(e){
+      e.preventDefault();
+      var title=$("new-title").value.trim();
+      if(!title){$("add-err").hidden=false;return;}
+      state.cards.push(newCard($("new-subject").value,title,$("new-answer").value));
+      ui.addOpen=false;ui.ai=null;
+      notice("已加入今日队列。");
+      render();
+    });
+  }
+
+  function renderList(){
+    $("all-title").textContent="全部卡片（"+state.cards.length+"）";
+    $("card-list").innerHTML=state.cards.map(function(c){
+      var when=c.graduated?"已毕业":c.nextDue<=today?"今日到期":c.nextDue+" 到期";
+      var html='<li><div class="cardline"><div>'+
+        '<b style="color:'+SUBJECT_COLOR[c.subject]+'">'+esc(c.subject)+"</b> <b>"+esc(c.title)+"</b>"+
+        '<span class="dim" style="display:block">'+when+" · 抽过 "+c.reviewCount+" 次"+
+        (c.answer.trim()?"":" · 未填参考答案")+"</span></div>"+
+        '<div class="row" style="flex-shrink:0;flex-wrap:nowrap">'+
+        '<button type="button" class="mini" data-edit="'+c.id+'" aria-label="编辑 '+esc(c.title)+'">编辑</button>'+
+        '<button type="button" class="mini danger" data-del="'+c.id+'" aria-label="删除 '+esc(c.title)+'">删除</button>'+
+        "</div></div>";
+      if(ui.editing===c.id){
+        html+='<label for="t-'+c.id+'">题目</label><input type="text" id="t-'+c.id+'" value="'+esc(c.title)+'" />'+
+          '<label for="a-'+c.id+'">参考得分点</label>'+
+          '<textarea id="a-'+c.id+'" rows="4" placeholder="按书/笔记补，一条一行。">'+esc(c.answer)+"</textarea>"+
+          '<button type="button" class="btn" data-save="'+c.id+'" style="margin-top:.7rem">保存</button>';
+      }
+      return html+"</li>";
+    }).join("");
+    Array.prototype.forEach.call($("card-list").querySelectorAll("[data-edit]"),function(b){
+      b.addEventListener("click",function(){
+        var id=+b.getAttribute("data-edit");
+        ui.editing=ui.editing===id?null:id;renderList();
+      });
+    });
+    Array.prototype.forEach.call($("card-list").querySelectorAll("[data-del]"),function(b){
+      b.addEventListener("click",function(){
+        var id=+b.getAttribute("data-del");
+        state.cards=state.cards.filter(function(c){return c.id!==id;});
+        ui.ai=null;notice("已删除这张卡。");render();
+      });
+    });
+    Array.prototype.forEach.call($("card-list").querySelectorAll("[data-save]"),function(b){
+      b.addEventListener("click",function(){
+        var id=+b.getAttribute("data-save");
+        var card=state.cards.filter(function(c){return c.id===id;})[0];
+        var title=$("t-"+id).value.trim();
+        if(!card||!title){notice("题目不能为空。");return;}
+        card.title=title;card.answer=$("a-"+id).value;
+        ui.editing=null;notice("已保存。");render();
+      });
+    });
+  }
+
+  /* ---------- 番茄钟 ---------- */
+  var pomo={mode:"focus",left:25*60,running:false,timer:null};
+  function pomoRender(){
+    $("pomo-time").textContent=String(Math.floor(pomo.left/60)).padStart(2,"0")+":"+
+      String(pomo.left%60).padStart(2,"0");
+    $("pomo-hint").textContent=pomo.left===0
+      ?(pomo.mode==="focus"?"到点，断电休息 5 分钟":"休息结束，下一块")
+      :(pomo.mode==="focus"?"专注 25 分钟":"休息 5 分钟");
+    $("pomo-toggle").textContent=pomo.running?"暂停":"开始";
+    $("pomo-switch").textContent=pomo.mode==="focus"?"休息5":"专注25";
+  }
+  $("pomo-toggle").addEventListener("click",function(){
+    pomo.running=!pomo.running;
+    if(pomo.running){
+      if(pomo.left===0)pomo.left=pomo.mode==="focus"?25*60:5*60;
+      pomo.timer=setInterval(function(){
+        pomo.left-=1;
+        if(pomo.left<=0){pomo.left=0;pomo.running=false;clearInterval(pomo.timer);}
+        pomoRender();
+      },1000);
+    }else clearInterval(pomo.timer);
+    pomoRender();
+  });
+  $("pomo-switch").addEventListener("click",function(){
+    pomo.mode=pomo.mode==="focus"?"rest":"focus";
+    pomo.running=false;clearInterval(pomo.timer);
+    pomo.left=pomo.mode==="focus"?25*60:5*60;
+    pomoRender();
+  });
+
+  /* ---------- 导出 / 导入 ---------- */
+  $("export-btn").addEventListener("click",function(){
+    var data={app:"bei-song-da-qia-wang-ye",exportedAt:new Date().toISOString(),
+      dayState:state.dayState,cards:state.cards,checkins:state.checkins,
+      reviewedDate:today,reviewedToday:state.reviewedToday,nextId:nextId};
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="背诵打卡记录-"+today+".json";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+    notice("记录已导出，下次打开这页点「导入记录」恢复。");
+  });
+  $("import-btn").addEventListener("click",function(){$("import-file").click();});
+  $("import-file").addEventListener("change",function(e){
+    var file=e.target.files&&e.target.files[0];
+    if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var data=JSON.parse(String(reader.result));
+        if(!data||!Array.isArray(data.cards))throw new Error("bad");
+        state.cards=data.cards.filter(function(c){
+          return c&&SUBJECTS.indexOf(c.subject)>=0&&typeof c.title==="string";
+        }).map(function(c){
+          return {id:+c.id||nextId++,subject:c.subject,title:c.title,
+            answer:String(c.answer||""),stage:+c.stage||0,
+            nextDue:/^\d{4}-\d{2}-\d{2}$/.test(c.nextDue)?c.nextDue:today,
+            consecutiveCorrect:+c.consecutiveCorrect||0,graduated:!!c.graduated,
+            weakNote:String(c.weakNote||""),reviewCount:+c.reviewCount||0};
+        });
+        state.checkins=(data.checkins&&typeof data.checkins==="object")?data.checkins:{};
+        if(STATE_META[data.dayState])state.dayState=data.dayState;
+        state.reviewedToday=data.reviewedDate===today?(+data.reviewedToday||0):0;
+        nextId=Math.max(nextId,(+data.nextId||1),
+          state.cards.reduce(function(m,c){return Math.max(m,c.id+1);},1));
+        ui.ai=null;ui.editing=null;ui.showAnswer=false;
+        notice("记录已导入："+state.cards.length+" 张卡，连续打卡 "+streak()+" 天。");
+        render();
+      }catch(err){notice("这个文件读不了，选之前导出的「背诵打卡记录」JSON 文件。");}
+      e.target.value="";
+    };
+    reader.readAsText(file);
+  });
+
+  render();
+  pomoRender();
+})();
+</script>
+</body>
+</html>

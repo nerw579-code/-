@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>备考仪表盘</title><style>body{font-family:system-ui;background:#eaf6ff;color:#123;margin:0;padding:20px;max-width:800px;margin:auto}.card{background:#fff;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #0001}.big{font-size:42px;font-weight:800;color:#0284c7}label{display:block;padding:8px 0}bar{display:block;height:12px;background:#e0f2fe;border-radius:6px}bar i{display:block;height:100%;background:#38bdf8;border-radius:6px}</style></head><body><a href="index.html">← 首页</a><h1>📊 备考仪表盘</h1>
+<div class="card">韩师校考 2027-03-21 还有 <span class="big" id="d1"></span> 天<br>省统考 2027-03-27 还有 <span class="big" id="d2"></span> 天<br>目标 370+：旅游学160+ 管理75+ 政治70+ 英语65+</div>
+<div class="card"><h3>进度</h3>管理学考点 23/92<bar><i style="width:25%"></i></bar>英语词书 608/1553<bar><i style="width:39%"></i></bar>政治 毛概第4章 · 旅游学 2027-01-05 启动</div>
+<div class="card"><h3>关键日期</h3>预报名 2027-01-12–01-19<br>统考缴费截止 2027-01-23<br>韩师校考缴费 2027-01-24–01-26（40元）<br>体检 2027-01-01 后<br>校考 2027-03-21 · 统考 2027-03-27/28</div>
+<div class="card"><h3>今日清单（勾选保存在本机）</h3><div id="list"></div></div>
+<script>
+const day=864e5,today=new Date();today.setHours(0,0,0,0);
+d1.textContent=Math.ceil((new Date('2027-03-21')-today)/day);
+d2.textContent=Math.ceil((new Date('2027-03-27')-today)/day);
+const tasks=['管理学网课+配套选择题','政治背1道简答','英语阅读1篇','英语单词20（下午/晚上）','生词本笔记'];
+let s=JSON.parse(localStorage.getItem('dash')||'{}');
+list.innerHTML=tasks.map((t,i)=>`<label><input type="checkbox" ${s[i]?'checked':''} onchange="s[${i}]=this.checked;localStorage.setItem('dash',JSON.stringify(s))"> ${t}</label>`).join('');
+</script></body></html>

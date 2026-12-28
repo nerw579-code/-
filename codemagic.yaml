@@ -31,6 +31,9 @@ workflows:
       - name: 安装依赖并同步网页
         script: |
           cd app
+          if [ -f www/splash.mp4.b64 ]; then
+            base64 -D -i www/splash.mp4.b64 -o www/splash.mp4
+          fi
           npm install
           npx cap sync ios
       - name: 安装Pods

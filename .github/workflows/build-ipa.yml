@@ -1,0 +1,51 @@
+name: 打包未签名IPA
+on:
+  push:
+    paths: ["app/**", ".github/workflows/build-ipa.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 还原图标和启动图
+        run: |
+          base64 -D -i icon-1024.png.b64 -o icon-1024.png
+          cp icon-1024.png "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+          python3 - <<'PY'
+          import struct,zlib
+          def png(path,w,h,rgb):
+              raw=b"".join(b"\x00"+bytes(rgb)*w for _ in range(h))
+              def chunk(t,d):
+                  c=struct.pack(">I",len(d))+t+d; return c+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+              data=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+              open(path,"wb").write(data)
+          for n in ["splash-2732x2732.png","splash-2732x2732-1.png","splash-2732x2732-2.png"]:
+              png("ios/App/App/Assets.xcassets/Splash.imageset/"+n,2732,2732,(135,206,250))
+          PY
+      - name: 安装依赖并同步网页
+        run: |
+          npm install
+          npx cap sync ios
+      - name: 安装Pods
+        run: |
+          cd ios/App
+          pod install
+      - name: 编译未签名App
+        run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: 打包IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r c1nta-beikao-unsigned.ipa Payload
+          ls -lh c1nta-beikao-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c1nta-beikao-unsigned-ipa
+          path: app/c1nta-beikao-unsigned.ipa

@@ -1,11 +1,11 @@
-/* c1nta PWA service worker v2: network-first, HTML no-store so fixes land immediately */
-const C='c1nta-v2';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['mac.html','manifest.webmanifest','icon.svg'])).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+/* c1nta PWA service worker v3-glass: purge old caches, network-first no-store */
+const C='c1nta-v3-glass';
+self.addEventListener('install',e=>{e.waitUntil(self.skipWaiting())});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).then(()=>self.clients.claim()).then(()=>self.clients.matchAll({type:'window'})).then(cs=>Promise.all(cs.map(c=>c.navigate(c.url).catch(()=>{})))) )});
 self.addEventListener('fetch',e=>{
  if(e.request.method!='GET')return;
  const u=new URL(e.request.url);
- const isPage=e.request.mode=='navigate'||u.pathname.endsWith('.html')||u.pathname.endsWith('/');
- const req=isPage?new Request(e.request,{cache:'no-store'}):e.request;
- e.respondWith(fetch(req).then(r=>{if(r.ok){let cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request)));
+ if(u.origin!==self.location.origin)return;
+ const req=new Request(e.request,{cache:'no-store'});
+ e.respondWith(fetch(req).catch(()=>caches.match(e.request)));
 });

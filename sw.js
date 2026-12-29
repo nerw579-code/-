@@ -1,5 +1,5 @@
-/* c1nta PWA service worker v4-glass: purge old caches, network-first no-store */
-const C='c1nta-v4-glass';
+/* c1nta PWA service worker v5-glass: purge old caches, network-first no-store */
+const C='c1nta-v5-glass';
 self.addEventListener('install',e=>{e.waitUntil(self.skipWaiting())});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).then(()=>self.clients.claim()).then(()=>self.clients.matchAll({type:'window'})).then(cs=>Promise.all(cs.map(c=>c.navigate(c.url).catch(()=>{})))) )});
 self.addEventListener('fetch',e=>{

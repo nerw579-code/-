@@ -1,0 +1,26 @@
+{
+ "name": "c1nta 备考空间（Mac版）",
+ "short_name": "c1nta备考",
+ "description": "meme 陪你冲 370+ · Mac 独立版，数据保存在本机",
+ "lang": "zh-CN",
+ "start_url": "mac.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#e8f6ff",
+ "theme_color": "#38bdf8",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "512x512",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}

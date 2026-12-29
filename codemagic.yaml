@@ -9,8 +9,8 @@ workflows:
     environment:
       groups:
         - fish
-      xcode: 16.4
-      node: 20
+      xcode: 26.4
+      node: 22
     scripts:
       - name: 还原图标和启动图
         script: |
@@ -56,7 +56,7 @@ workflows:
       - name: 安装Pods
         script: |
           cd app/ios/App
-          pod install
+          if [ -f Podfile ]; then pod install; else echo 'SPM project, skip pod install'; fi
       - name: 编译未签名App
         script: |
           cd app

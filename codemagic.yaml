@@ -28,6 +28,18 @@ workflows:
           for n in ["splash-2732x2732.png","splash-2732x2732-1.png","splash-2732x2732-2.png"]:
               png("ios/App/App/Assets.xcassets/Splash.imageset/"+n,2732,2732,(135,206,250))
           PY
+      - name: 注入 Fish key（可选，环境变量 FISH_API_KEY）
+        script: |
+          python3 - <<'PY'
+          import os,glob
+          val=os.environ.get('FISH_API_KEY','')
+          esc=val.replace('\\','\\\\').replace('"','\\"').replace('\n','').replace('\r','')
+          for path in glob.glob('app/www/*.html'):
+              text=open(path,encoding='utf-8').read()
+              if '__FISH_API_KEY__' in text:
+                  open(path,'w',encoding='utf-8').write(text.replace('__FISH_API_KEY__',esc))
+                  print('fish key placeholder replaced:',path,'value set:',bool(val))
+          PY
       - name: 安装依赖并同步网页
         script: |
           cd app

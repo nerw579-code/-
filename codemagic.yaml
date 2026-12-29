@@ -48,6 +48,9 @@ workflows:
           if [ -f www/splash.mp4.b64 ]; then
             base64 -D -i www/splash.mp4.b64 -o www/splash.mp4
           fi
+          if [ -f www/gadget-sprite.mp3.b64 ]; then
+            base64 -D -i www/gadget-sprite.mp3.b64 -o www/gadget-sprite.mp3
+          fi
           npm install
           npx cap sync ios
       - name: 安装Pods

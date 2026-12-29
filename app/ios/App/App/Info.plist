@@ -45,5 +45,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCalendarsUsageDescription</key>
+	<string>备考空间需要把每日 list 同步到你的日历（全天事件）</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>备考空间需要把每日 list 写入你的日历（全天事件）</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>备考空间需要更新已同步的每日 list 全天事件</string>
 </dict>
 </plist>

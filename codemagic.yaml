@@ -71,3 +71,40 @@ workflows:
           ls -lh c1nta-beikao-unsigned.ipa
     artifacts:
       - app/c1nta-beikao-unsigned.ipa
+  mac-electron-app:
+    name: 打包Mac版app
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      groups:
+        - fish
+      node: 20
+    scripts:
+      - name: 注入 Fish key 并还原素材
+        script: |
+          python3 - <<'PY'
+          import os,glob
+          val=os.environ.get('FISH_API_KEY','')
+          esc=val.replace('\\','\\\\').replace('"','\\"').replace('\n','').replace('\r','')
+          for path in glob.glob('app/www/*.html'):
+              text=open(path,encoding='utf-8').read()
+              if '__FISH_API_KEY__' in text:
+                  open(path,'w',encoding='utf-8').write(text.replace('__FISH_API_KEY__',esc))
+                  print('fish key placeholder replaced:',path,'value set:',bool(val))
+          PY
+          if [ -f app/www/splash.mp4.b64 ]; then
+            base64 -D -i app/www/splash.mp4.b64 -o app/www/splash.mp4
+          fi
+          if [ -f app/www/gadget-sprite.mp3.b64.0 ]; then
+            cat app/www/gadget-sprite.mp3.b64.* | base64 -D -o app/www/gadget-sprite.mp3
+          fi
+          base64 -D -i mac-app/icon-1024.png.b64 -o mac-app/icon-1024.png
+      - name: 安装依赖并打包Mac版（Intel x64，未签名）
+        script: |
+          cd mac-app
+          npm install
+          CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --x64 --publish never
+          ls -lh dist/
+    artifacts:
+      - mac-app/dist/*.dmg
+      - mac-app/dist/*.zip

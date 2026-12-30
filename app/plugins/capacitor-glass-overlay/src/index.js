@@ -1,25 +1,34 @@
-// GlassOverlay web side v2: report outermost container rects to the native
+// GlassOverlay web side v3: report outermost container rects to the native
 // glass layer. Only runs inside the Capacitor iOS app; web/Mac = CSS glass.
-// Fixes vs v1: (1) page only goes transparent AFTER native confirms its
-// layer is up (ok:true) — otherwise CSS glass stays, never black;
-// (2) nested elements deduped (outermost only, no overlapping glass);
-// (3) fixed elements (bottom nav / menu) sent in viewport coordinates and
-// pinned natively, not shifted by scroll; (4) viewport width sent so
-// native can scale CSS px -> UIKit pt; (5) re-collect after load/fonts/
-// layout shifts so rects match final layout.
+// v2 fixes kept: page only goes transparent AFTER native confirms its layer
+// is up (ok:true); nested elements deduped; fixed elements pinned in
+// viewport coordinates; viewport width sent for CSS px -> pt scaling.
+// v3 fixes: (1) sticky is NOT fixed (it scrolls until stuck, so it uses
+// document coordinates); (2) duplicate glassIds (cloned nodes) reassigned;
+// (3) setRects failure reverts to CSS glass, later success re-enables;
+// (4) collect throttled DURING scroll, not only after it stops, so cards
+// entering during a fling get glass; (5) transitionend/animationend +
+// delayed re-collect so rects match post-animation layout (dashMenu .18s,
+// card fade .34s); (6) retry start if the native bridge registers late.
 (function () {
   'use strict';
   var SELECTOR = '.card, .hero, .sheet, .panel, .tile, .task, .item, .bottomnav, #dashMenu';
-  var timer = null, started = false, seq = 0;
+  var timer = null, timer2 = null, started = false, seq = 0, attempts = 0;
+  var nativeOk = false, lastCollect = 0;
 
   function plugin() {
     var cap = window.Capacitor;
     if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
     return (cap.Plugins && cap.Plugins.GlassOverlay) || null;
   }
+  function isNative() {
+    var cap = window.Capacitor;
+    return !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+  }
 
   function collect() {
     var p = plugin(); if (!p) return;
+    lastCollect = Date.now();
     var els = Array.prototype.slice.call(document.querySelectorAll(SELECTOR));
     // Outermost only: drop any element nested inside another selected one.
     els = els.filter(function (el) {
@@ -29,15 +38,16 @@
     });
     var vh = window.innerHeight, vw = window.innerWidth, margin = vh;
     var sx = window.scrollX, sy = window.scrollY;
-    var items = [];
+    var items = [], seenIds = {};
     els.forEach(function (el) {
       var cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return;
       var r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8) return;
-      var fixed = cs.position === 'fixed' || cs.position === 'sticky';
+      var fixed = cs.position === 'fixed'; // sticky scrolls: document coords
       if (!fixed && (r.bottom < -margin || r.top > vh + margin)) return;
-      if (!el.dataset.glassId) el.dataset.glassId = 'g' + (++seq);
+      if (!el.dataset.glassId || seenIds[el.dataset.glassId]) el.dataset.glassId = 'g' + (++seq);
+      seenIds[el.dataset.glassId] = true;
       var radius = parseFloat(cs.borderTopLeftRadius) || 16;
       items.push({
         id: el.dataset.glassId,
@@ -52,14 +62,33 @@
     items.sort(function (a, b) { return a._d - b._d; });
     items = items.slice(0, 80);
     items.forEach(function (i) { delete i._d; });
-    p.setRects({ items: items, vw: vw, vh: vh }).catch(function () {});
+    p.setRects({ items: items, vw: vw, vh: vh }).then(function (res) {
+      if (res && res.ok === false) {
+        // Native layer died: back to CSS glass on the pale background.
+        document.documentElement.classList.remove('native-glass');
+      } else if (nativeOk) {
+        document.documentElement.classList.add('native-glass');
+      }
+    }).catch(function () {
+      document.documentElement.classList.remove('native-glass');
+    });
   }
 
-  function schedule() { clearTimeout(timer); timer = setTimeout(collect, 80); }
+  function schedule() {
+    clearTimeout(timer); timer = setTimeout(collect, 80);
+    // Second pass after transitions/animations settle (.18-.34s in pages).
+    clearTimeout(timer2); timer2 = setTimeout(collect, 480);
+  }
 
   function start() {
     if (started) return;
-    var p = plugin(); if (!p) return; // web / Mac: CSS glass only
+    var p = plugin();
+    if (!p) {
+      // Bridge may register the plugin after this script runs; retry a
+      // few times on native only. Web/Mac: CSS glass, no retry loop.
+      if (isNative() && attempts < 10) { attempts++; setTimeout(start, 500); }
+      return;
+    }
     started = true;
     var done = false;
     var guard = setTimeout(function () {
@@ -68,6 +97,7 @@
     p.setEnabled({ enabled: true }).then(function (res) {
       done = true; clearTimeout(guard);
       if (res && res.ok) {
+        nativeOk = true;
         document.documentElement.classList.add('native-glass');
         collect();
         // Rects must match final layout: re-collect as things settle.
@@ -81,8 +111,13 @@
         if (window.ResizeObserver) new ResizeObserver(schedule).observe(document.documentElement);
         window.addEventListener('resize', schedule);
         window.addEventListener('orientationchange', schedule);
+        document.addEventListener('transitionend', schedule, true);
+        document.addEventListener('animationend', schedule, true);
         var scrollEnd = null;
         window.addEventListener('scroll', function () {
+          // Throttled collect during the scroll itself (fling-safe),
+          // plus a final collect once it stops.
+          if (Date.now() - lastCollect >= 200) collect();
           clearTimeout(scrollEnd); scrollEnd = setTimeout(collect, 160);
         }, { passive: true });
       }
